@@ -175,7 +175,7 @@ void main(){
     const b = place(P ? { x: .5, y: .72, tx: .5, ty: .625, fit: 1.34 } : { x: .5, y: .72, tx: .5, ty: .74 }, g.bg, -lean), on = f => b.y + f * b.h;
     put('bg', b.x, b.y, b.w, b.h);
     const rw = (P ? 1.55 * W : Math.max(1.12 * W, 1.5 * H)) * g.ruin;
-    stand('ruins', W / 2 + lean * 4, on(.76) + rw * .05, rw);
+    stand('ruins', W / 2 + lean * 4, on(.845) + rw * .055, rw);   // their rocks rest on the paving beside the steps
     const dw = (P ? Math.min(1.5 * W, .86 * H) : Math.min(.96 * W, 1.32 * H)) * g.deer;
     stand('deer_sealed', W / 2 - lean * 10 + g.shake * 6, on((P ? .725 : .738) + g.deerY * .2) + dw * .028, dw * (1 + .004 * Math.sin(t * 1.3)), 0, 'deer_free', g.free);
     const kh = H * (P ? .143 : .272) * g.kid, br = Math.sin(t * 1.9) * .003;
