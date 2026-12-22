@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>UniPet – Đánh thức thần thú | Game nuôi thú cưng 3D</title>
+<meta name="claude:search" content="Trang giới thiệu (landing page) của UniPet, game nuôi thú cưng 3D trên điện thoại. Trang kể chuyện bằng cuộn trong một khung hình liền: thung lũng trong sương, chín hệ tụ lại giải ấn cho thần thú hươu, chín thế giới theo hệ, bốn mốc tiến hóa của một bé mèo và bốn trò chơi. Tranh lớn hòa vào nhau như mực loang, cánh hoa đào bay.">
+<meta name="description" content="UniPet là game nuôi thú cưng 3D trên điện thoại: chọn hệ, chọn từng bộ phận khi bé lớn, rồi cùng bé giải ấn cho các thần thú.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2c1430">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>
+// "move" = the scroll-told version. Without it (reduced motion, no script, no WebGL) the scenes are plain stacked sections.
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('move');
+</script>
+</head>
+<body>
+
+<canvas id="veil" aria-hidden="true"></canvas>
+
+<div class="bar">
+  <a href="#top" class="brand"><img src="img/logo.webp" width="560" height="170" alt="UniPet, về đầu trang"></a>
+  <nav aria-label="Các phần của trang"><a href="#he">Chín hệ</a><a href="#lon">Tiến hóa</a><a href="#choi">Trò chơi</a></nav>
+</div>
+
+<main id="screen">
+  <canvas id="view" role="img" aria-label="Thung lũng Hoa Đào, nơi một thần thú hươu trắng khổng lồ ngủ trong dây gai"></canvas>
+  <div id="pet" aria-hidden="true"></div>
+
+  <section class="scene" data-scene="gate" id="top" data-still="key" data-alt="Bé mèo nhỏ đứng trước thần thú hươu trắng khổng lồ đang ngủ trong dây gai">
+    <div class="flash"></div>
+    <div class="seal" id="seal" aria-hidden="true"></div>
+    <div class="title">
+      <div class="kicker">Nuôi thú cưng 3D trên điện thoại</div>
+      <h1 data-words>Đánh thức thần thú</h1>
+      <p>Đón một bé mèo hay cún, chọn hệ tiến hóa và cùng bé giải cứu Thung lũng Hoa Đào.</p>
+      <button class="action" id="awaken">✦ &nbsp; Giải ấn</button>
+    </div>
+    <div class="cue"><span>Cuộn để khám phá<i></i></span></div>
+    <p class="say s2">Chín hệ tụ về phá dây gai trói thần thú</p>
+    <p class="say s3">Ấn vỡ. Hoa đào nở lại.</p>
+  </section>
+
+  <section class="scene worlds" data-scene="worlds" id="he" data-still="stage_fire">
+    <img id="stillcat" alt="Bé mèo với năm bộ phận của hệ đang chọn">
+    <div class="who" id="who">
+      <h2 class="x">Bé của bạn thuộc hệ nào?</h2>
+      <div class="systemGuide"><b id="count">1 / 9</b> <span id="hint">Cuộn để đổi hệ</span> ↓</div>
+      <p class="name v" id="elName" aria-live="polite">Lửa</p>
+      <dl id="parts">
+        <div class="v"><dt>Tai</dt><dd>Tai ngọn lửa</dd></div>
+        <div class="v"><dt>Đuôi</dt><dd>Đuôi lửa</dd></div>
+        <div class="v"><dt>Bờm</dt><dd>Bờm lửa</dd></div>
+        <div class="v"><dt>Sừng</dt><dd>Sừng than hồng</dd></div>
+        <div class="v"><dt>Cánh</dt><dd>Cánh lông vũ lửa</dd></div>
+      </dl>
+      <small class="x" style="--n:4">Hình vẽ đủ năm bộ phận của hệ. Mỗi bé mọc ba hoặc bốn, tùy nhánh bạn chọn.</small>
+    </div>
+    <fieldset class="orbs x" id="orbs" aria-label="Chọn hệ" style="--n:3"></fieldset>
+  </section>
+
+  <section class="scene" data-scene="grow" id="lon" data-still="stage_evo">
+    <div class="halo"></div>
+    <div class="up">
+      <h2 class="x">Cùng bé hệ Lửa chọn nhánh tiến hóa</h2>
+      <p class="lv x" style="--n:1" aria-hidden="true"><small>Cấp</small><span id="lv">1</span></p>
+      <div id="levels" role="group" aria-label="Chọn cấp tiến hóa"></div>
+      <ol class="steps" id="steps">
+        <li><h3>Ấu thể</h3><p>Cấp 5, bé nhận hệ của mình. Bé này chọn Lửa.</p></li>
+        <li><h3>Thiếu niên</h3><p>Cấp 15, chọn Tai hoặc Đuôi. Bé này mọc Tai ngọn lửa.</p><div class="alt"><img src="img/tail-fire.webp" alt=""><span>Nhánh còn lại:<br>Đuôi lửa</span></div></li>
+        <li><h3>Trưởng thành</h3><p>Cấp 25, chọn Bờm, Sừng, hoặc bộ phận đã để dành. Bé này mọc Bờm lửa.</p><div class="alt"><img src="img/horn-fire.webp" alt=""><span>Nhánh còn lại:<br>Sừng than hồng</span></div></li>
+        <li><h3>Thăng hoa</h3><p>Cấp 40, mọc Cánh, hoặc nhận cả hai bộ phận chưa chọn. Mọi bộ phận đã có đều lớn lên.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="scene games" data-scene="games" id="choi" data-still="mode_survival">
+    <h2 class="x">Bốn trò để chơi cùng bé</h2>
+    <article class="game"><h3 data-words>Thung lũng Hoa Đào</h3><p class="x" style="--n:5">Né bầy Hồ Bụi, chọn một ân huệ mỗi lần lên cấp, rồi giải ấn cho từng thần thú.</p></article>
+    <article class="game"><h3 data-words>Hành Trình Lên Mây</h3><p class="x" style="--n:5">Canh nhịp đung đưa, thả từng tầng nhà cho thẳng và xây tới tận mây.</p></article>
+    <article class="game"><h3 data-words>Chạy Đi Bé Ơi</h3><p class="x" style="--n:5">Chạm để nhảy qua thùng gỗ, bụi gai và gom sao dọc đường.</p></article>
+    <article class="game"><h3 data-words>Ngọc Hệ</h3><p class="x" style="--n:5">Vuốt nối từ ba viên ngọc cùng hệ để chúng bừng sáng.</p></article>
+  </section>
+
+  <section class="scene" data-scene="rest" data-still="ending" data-alt="Thần thú đã được giải ấn nằm nghỉ, bé mèo và bé chó ngủ bên cạnh dưới hoa đào">
+    <div class="bye"><h2>Hẹn gặp bạn ở thung lũng</h2><a class="again" href="#he">Chọn lại hệ của bé →</a></div>
+    <footer class="foot x" style="--n:6">
+      <p>UniPet đang được phát triển và chưa phát hành. Hình trên trang là tranh minh họa, bản chơi thật có thể khác.</p>
+    </footer>
+  </section>
+
+  <div id="pager" aria-label="Chọn trò chơi" role="group"></div>
+  <button id="next" class="action">Tiếp tục</button>
+  <canvas id="fog" aria-hidden="true"></canvas>
+  <div id="blossoms" aria-hidden="true"></div>
+  <canvas id="petals" aria-hidden="true"></canvas>
+</main>
+
+<script src="gsap-3.12.5.min.js"></script>
+<script src="view.js"></script>
+<script src="fog.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
+
+
