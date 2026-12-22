@@ -70,8 +70,8 @@ function speak(code) {
   put('.who h2', T.which); each('#parts dt', T.slots); put('.who small', T.note); each('#orbs label span', T.el); $('#orbs').setAttribute('aria-label', T.which);
   hint(+$('#orbs input:checked').value);
   put('.up h2', T.grow); put('.lv small', T.level); each('#steps h3', T.ages.map(a => a[0])); each('#steps li>p', T.ages.map(a => a[1]));
-  const fire = partsOf(0), left = T.otherParts || [fire[1], fire[3]];
-  $$('.alt span').forEach((e, i) => e.replaceChildren(T.other, document.createElement('br'), left[i]));
+  const fire = partsOf(0), left = T.otherParts || [fire[1], fire[3]], names = [fire[0], left[0], fire[2], left[1]];
+  $$('.branch span').forEach((e, i) => { e.textContent = names[i]; }); $$('.branch').forEach(e => e.setAttribute('aria-label', T.grow));
   put('.games h2', T.four); $('#pager').setAttribute('aria-label', T.four);
   $$('.game').forEach((g, i) => { title(g.querySelector('h3'), T.games[i][0]); g.querySelector('p').textContent = T.games[i][1]; });
   put('.bye h2', T.bye); put('.again', T.again + ' →'); put('.foot p', T.foot);
@@ -79,6 +79,7 @@ function speak(code) {
   $$('#levels button').forEach(e => e.setAttribute('aria-label', T.level + ' ' + e.textContent));
   $$('#pager button').forEach((e, i) => e.setAttribute('aria-label', T.games[i][0].replace(/~/g, '')));
   nextLabel(+root.dataset.stop);
+  $('#soundBtn').setAttribute('aria-label', T.sound); $('#soundBtn').title = T.sound;
   $('#langBtn').setAttribute('aria-label', `${T.lang}: ${T.own}`); $('#langBtn').title = T.lang; $('#langs').setAttribute('aria-label', T.lang);
   $$('#langs button').forEach(e => e.setAttribute('aria-pressed', e.value === code));
   relayout();
@@ -98,6 +99,8 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#langs,#langBtn'))
 addEventListener('keydown', e => { if (e.key === 'Escape' && !langs.hidden) { openLangs(false); langBtn.focus(); } });
 speak(Lang.now);
 document.fonts?.addEventListener('loadingdone', () => relayout());
+
+addEventListener('click', e => { if (e.target.closest('#langBtn,#langs button')) Sound.play('click'); });
 
 // ---------- still version ----------
 if (!view) {
@@ -214,8 +217,8 @@ function film() {
   const say = (s, a, b) => g.fromTo(s, { opacity: 0, y: 46 }, { opacity: 1, y: 0, duration: 6, ease: 'power2.out', immediateRender: false }, a).to(s, { opacity: 0, y: -34, duration: 5, ease: 'power1.in' }, b);
   g.to('.title', { opacity: 0, y: -80, duration: 11, ease: 'power1.in' }, 1).to('.cue', { opacity: 0, duration: 5 }, 0)
     .to(G, { tree: 1, duration: 36, ease: 'power1.in' }, 0).to(G, { bank: 1, duration: 40, ease: 'power1.in' }, 0)
-    .to(G, { ruin: 1.34, duration: 100 }, 0).to(G, { bg: 1.2, duration: 100 }, 0)
-    .to(G, { deer: 1.02, deerY: 0, duration: 60, ease: 'sine.inOut' }, 0).to(G, { kid: .96, kidY: .035, duration: 30, ease: 'sine.inOut' }, 4);
+    .to(G, { ruin: 1.2, duration: 100 }, 0).to(G, { bg: 1.2, duration: 100 }, 0)
+    .to(G, { deer: 1.02, duration: 60, ease: 'sine.inOut' }, 0).to(G, { kid: .96, kidY: .035, duration: 30, ease: 'sine.inOut' }, 4);
   say('.s2', 33, 51);
   g.fromTo('#seal', { '--d': 1.1, '--a': '-120deg', opacity: 0 }, { '--d': .3, '--a': '60deg', opacity: 1, duration: 24, ease: 'power3.out', immediateRender: false }, 29)
     .to('#seal', { '--d': 0, '--a': '240deg', duration: 7, ease: 'power2.in' }, 53).to('#seal', { opacity: 0, duration: .8 }, 59.4)
@@ -229,24 +232,33 @@ function film() {
 
   // ---------- the pet on its terrace ----------
   const pets = {}, box = $('#pet');
-  [...IDS.map(i => 'cat_' + i), 'evo_1', 'evo_2', 'evo_3', 'evo_4'].forEach(n => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onerror = () => { const u = im.src; if ((im.tries = (im.tries || 0) + 1) < 5) setTimeout(() => { im.src = ''; im.src = u; }, 1500); }; box.append(im); pets[n] = im; });
+  [...IDS.map(i => 'cat_' + i), 'evo_1', 'evo_2', 'evo_2b', 'evo_3', 'evo_3b', 'evo_4'].forEach(n => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onerror = () => { const u = im.src; if ((im.tries = (im.tries || 0) + 1) < 5) setTimeout(() => { im.src = ''; im.src = u; }, 1500); }; box.append(im); pets[n] = im; });
   for (const [id, a] of Object.entries(anchors)) {
     const img = pets['cat_'+id];
     img.style.left = -a[4] * 1000 / 1240 + 'px';
     img.style.top = -a[5] * 623.5 / 773 + 'px';
   }
-  const spot = { x: 0, y: 0, w: 0, set: false };
+  // the ages were painted over the fire kitten: hung from the same point, one pet melts into the next in place
+  for (const n in pets) if (n.startsWith('evo_')) { pets[n].style.left = pets.cat_fire.style.left; pets[n].style.top = pets.cat_fire.style.top; }
+  const spot = { x: 0, y: 0, w: 0, set: false }, glide = { from: null, t: 1, kind: null };
   let pet = null;
   function wear(name, burst) {
     if (name === pet) return;
-    const old = pets[pet], im = pets[name]; pet = name;
-    gsap.killTweensOf(Object.values(pets));
+    // between the nine worlds and the ages: a longer melt, and both pets change size together (the first age is painted at .88)
+    const far = pet && name && pet.slice(0, 3) !== name.slice(0, 3), small = { evo_1: .88, evo_2: .92, evo_2b: .92, evo_3: .96, evo_3b: .96 };
+    const a = small[pet] || 1, b = small[name] || 1, old = pets[pet], im = pets[name]; pet = name;
+    gsap.killTweensOf(Object.values(pets)); gsap.set(Object.values(pets), { scale: 1 });
+    if (far) {
+      gsap.set([old, im], { transformOrigin: '46.3% 96.1%' });
+      gsap.fromTo(old, { scale: 1 }, { scale: b / a, duration: .9, ease: 'sine.inOut' });
+      gsap.fromTo(im, { scale: a / b }, { scale: 1, duration: .9, ease: 'sine.inOut' });
+    }
     for (const o of Object.values(pets)) if (o !== old && o !== im) gsap.set(o, { opacity: 0, visibility: 'hidden' });
     // the new one fades in on top of the old one in the very same place, then the old one goes: no jump, no gap
-    if (old) { gsap.set(old, { zIndex: 1 }); gsap.to(old, { opacity: 0, duration: .34, delay: im ? .12 : 0, ease: 'sine.inOut', onComplete: () => gsap.set(old, { visibility: 'hidden' }) }); }
+    if (old) { gsap.set(old, { zIndex: 1 }); gsap.to(old, { opacity: 0, duration: far ? .5 : .34, delay: far ? .4 : im ? .12 : 0, ease: 'sine.inOut', onComplete: () => gsap.set(old, { visibility: 'hidden' }) }); }
     if (!im) return;
     gsap.set(im, { visibility: 'visible', zIndex: 2 });
-    gsap.fromTo(im, { opacity: 0 }, { opacity: 1, duration: .44, ease: 'sine.inOut' });
+    gsap.fromTo(im, { opacity: 0 }, { opacity: 1, duration: far ? .7 : .44, ease: 'sine.inOut' });
 
     if (burst) puff(spot.x, spot.y - spot.w * .22, W < 700 ? 16 : 28, burst);
   }
@@ -256,7 +268,7 @@ function film() {
   let scene = '', el = -1, mode = -1, stage = -1, col = PLUM, last = 0, cur = 0, stop = 0, started = false, slow = 0;
   const veil = { phase: 1 };
   // the same point of the screen for all ten terraces; the pictures overlap the screen a little more, to have room for that
-  const focus = n => ({ ...SPOT[n], over: 1.085, ...(portrait() ? { tx: .5, ty: .725 } : { tx: .655, ty: .735 }) });
+  const focus = n => ({ ...SPOT[n], over: 1.085, ...(portrait() ? { tx: .5, ty: H < 640 ? (n === 'stage_evo' ? .76 : .66) : .71 } : { tx: .655, ty: .735 }) });
   // on a tall phone the pictures fill the upper part and melt into the plum below, where the words are
   const modeAt = () => portrait() ? { x: [.7, .72, .64, .68][Math.max(mode, 0)], y: 0, tx: .5, ty: 0, fit: [.7, .72, .68, .58][Math.max(mode, 0)] } : { x: .7, y: .3, tx: .7, ty: .3 };
   const endAt = () => portrait() ? { x: .47, y: 0, tx: .5, ty: 0, fit: .61 } : { x: .52, y: .8, tx: .5, ty: .8 };
@@ -279,6 +291,11 @@ function film() {
     $('#levels').append(button);
     return button;
   });
+  // at two of the ages the visitor picks one of two branches, and the big pet shows it
+  const other = [false, false, false, false];
+  $$('.branch').forEach((box, i) => box.querySelectorAll('button').forEach((button, k, both) => {
+    button.onclick = () => { other[i + 1] = !!k; selectedLevel = i + 1; both.forEach((b, n) => b.setAttribute('aria-pressed', n === k)); Sound.play('card'); };
+  }));
   let world = 0, age = 0, labelTransition;
 
   function step(dt = 0) {
@@ -290,12 +307,14 @@ function film() {
       if (s === 'grow') { age = 0; stage = -1; selectedLevel = null; }
       $$('.scene').forEach(x => x.classList.toggle('on', x.dataset.scene === s));
     }
-    g.time(unit(cur / AT.worlds) * 100);
+    const was = g.time(), now = unit(cur / AT.worlds) * 100;
+    g.time(now);
+    if (s === 'gate' && now - was < 12) for (const [name, at] of [['gather', 29], ['break', 59.4]]) if (was < at && now >= at) Sound.play(name);
     if (s === 'gate') { go('gate'); wear(null); col = PLUM; }
     if (s === 'worlds') {
       const i = world, id = IDS[i];
       if (i !== el) {
-        const first = el < 0; el = i;
+        const first = el < 0; el = i; Sound.play(id);
         labelTransition?.kill();
         $('#count').textContent = (i+1) + ' / 9';
         hint(i);
@@ -312,9 +331,10 @@ function film() {
         const up = n > stage; stage = n;
         levelButtons.forEach((b,k) => b.setAttribute('aria-pressed', k === n));
         $$('#steps li').forEach((x, k) => x.classList.toggle('on', k === n));
+        if (up && n) Sound.play('evolve');
         if (up && n) gsap.fromTo('.halo', { x: spot.x, y: spot.y - spot.w * .2, scale: .3, opacity: 1 }, { scale: 4.5, opacity: 0, duration: 1.2, ease: 'power2.out' });
       }
-      col = PLUM; go('stage_evo', focus('stage_evo')); dress('stage_evo', 'evo_' + (n + 1), ['#ffcf6b', '#ff9a4c', '#fff2c8']);
+      col = PLUM; go('stage_evo', focus('stage_evo')); dress('stage_evo', 'evo_' + (n + 1) + (other[n] ? 'b' : ''), ['#ffcf6b', '#ff9a4c', '#fff2c8']);
     }
     if (s === 'games') {
       const i = clamp(0, 3, cur - AT.games | 0);
@@ -342,6 +362,9 @@ function film() {
     view.frame(ms, dt, lean, zoom);
     const at = SPOT[view.now];
     if (at) {
+      // a new kind of place: the pet walks over smoothly from where it stood, it never jumps
+      const kind = !!at.diameter;
+      if (kind !== glide.kind) { glide.from = pet && glide.kind !== null ? { x: spot.x, y: spot.y, w: spot.w } : null; glide.t = 0; glide.kind = kind; spot.set = false; }
       if (at.diameter) {
         const f = focus(view.now);
         spot.x = W*f.tx; spot.y = H*f.ty;
@@ -350,6 +373,12 @@ function film() {
       } else {
       const r = view.place(focus(view.now), zoom, lean), x = r.x + at.x * r.w, y = r.y + at.y * r.h, w = Math.min(H * .87, W * (p ? 1.2 : .62), (y - (p ? textEnd : H * .035)) / .58), k = spot.set && pet ? Math.min(1, dt * 9) : 1;
       spot.x += (x - spot.x) * k; spot.y += (y - spot.y) * k; spot.w += (w - spot.w) * k; spot.set = true;
+      }
+      if (glide.from) {
+        glide.t = Math.min(1, glide.t + dt / 1.1);
+        const e = glide.t * glide.t * (3 - 2 * glide.t), f = glide.from;
+        for (const n of ['x', 'y', 'w']) spot[n] = f[n] + (spot[n] - f[n]) * e;
+        spot.set = false; if (glide.t === 1) glide.from = null;
       }
       box.style.transform = `translate3d(${spot.x}px,${spot.y}px,0) scale(${spot.w / 1000})`;
     }
@@ -392,7 +421,7 @@ function film() {
       }
     }
     if (n === 3) world = stop > 3 ? IDS.length-1 : 0;
-    transition?.kill(); veil.phase = 1;
+    transition?.kill(); veil.phase = 1; Sound.play(n > 5 && stop > 4 ? 'card' : 'whoosh');
     const back = n < stop, secs = n === 2 && stop === 0 ? 3.7 : STOPS[back ? n + 1 : n][1] * (back ? .7 : 1);
     stop = n; controls(); busy = performance.now() + (secs > 1 ? secs * 700 : 950); film.u = cur;
     gsap.to(film, { u: STOPS[n][0], duration: secs, ease: secs <= 1 ? 'power2.out' : 'sine.inOut', overwrite: true, onUpdate() { cur = film.u; }, onComplete() { if (stop === 1 || stop === 2) $("#next").hidden = false; } });
@@ -411,6 +440,8 @@ function film() {
   // the arrows and a drag wait for the running scene change, so no press is lost
   let queued;
   const turn = d => { clearTimeout(queued); queued = setTimeout(() => play(stop + d), Math.max(0, busy - performance.now())); };
+  // sideways in the evolution scene goes through the four ages first, then on to the next scene
+  const aside = d => { const to = stage + d; if (stop === 4 && scene === 'grow' && to >= 0 && to < levels.length) selectedLevel = to; else turn(d); };
   $('#prevPage').onclick = () => turn(-1);
   $('#nextPage').onclick = () => turn(1);
   // Dragging sideways, with the mouse or a finger, turns the page like a photo album: the scene follows the hand a little
@@ -428,7 +459,7 @@ function film() {
     drag = null; root.classList.remove('drag');
     if (!side) return;
     gsap.to(pull, { x: 0, duration: .8, ease: 'power3.out', onUpdate: follow });
-    if (e.type === 'pointerup' && (Math.abs(d) > Math.min(110, W * .16) || Math.abs(d) > 28 && performance.now() - at < 260)) turn(-Math.sign(d));
+    if (e.type === 'pointerup' && (Math.abs(d) > Math.min(110, W * .16) || Math.abs(d) > 28 && performance.now() - at < 260)) aside(-Math.sign(d));
   }
   addEventListener('pointerdown', e => {
     dragged = false;
@@ -459,6 +490,7 @@ function film() {
   // the menu goes through the fog instead of racing past every scene
   const jump = n => {
     if (n === stop) return;
+    Sound.play('whoosh');
     transition?.kill(); gsap.killTweensOf(film); stop = n; controls(); busy = performance.now() + 1200;
     const target = n===9 ? 'ending' : n===8 ? 'mode_gems' : null;
     const ready = target && !view.ready(target) ? view.load(target).catch(()=>{}) : null;
@@ -561,7 +593,7 @@ function film() {
   }
   const tick = time => curtain(time);
   gsap.ticker.add(tick);
-  const need = ['bg', 'ruins', 'deer_sealed', 'deer_free', 'cat_back', 'trees', 'bank'];
+  const need = ['bg', 'pillars_l', 'pillars_r', 'deer_sealed', 'deer_free', 'cat_back', 'trees', 'bank'];
   let got = 0;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const all = Promise.all(need.map(n => view.load(n).catch(() => {}).then(() => { got++; })));
@@ -571,7 +603,7 @@ function film() {
     for (const n of [...IDS.map(i => 'stage_' + i), 'stage_evo', ...MODES.map(m => 'mode_' + m), 'ending']) {
       const id = n.slice(6), c = pets['cat_' + id];
       if (n.startsWith('stage_') && c) { c.src = `img/cat_${id}.webp`; await c.decode().catch(() => {}); }
-      if (n === 'stage_evo') for (const k of [1, 2, 3, 4]) { const e = pets['evo_' + k]; e.src = `img/evo_${k}.webp`; await e.decode().catch(() => {}); }
+      if (n === 'stage_evo') for (const k of [1, 2, 3, 4, '2b', '3b']) { const e = pets['evo_' + k]; e.src = `img/evo_${k}.webp`; await e.decode().catch(() => {}); }
       await view.load(n).catch(() => {});
     }
   };

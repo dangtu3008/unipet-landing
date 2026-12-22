@@ -130,7 +130,7 @@ void main(){
 
   const v = {
     load, size, place,
-    G: { bg: 1, ruin: 1, deer: .76, deerY: .07, shake: 0, kid: 1, kidY: 0, tree: 0, bank: 0, flood: 0, free: 0 },
+    G: { bg: 1, ruin: 1, deer: .76, shake: 0, kid: 1, kidY: 0, tree: 0, bank: 0, flood: 0, free: 0 },
     col: [.17, .08, .19], amt: [0, 0, 0], low: 1, tint: 0,
     get now() { return cur; }, get mix() { return mix; }, get w() { return W; }, get h() { return H; },
     lower() { if (dpr > .8) { size(W, H, dpr * .75); k = dpr; } },
@@ -171,22 +171,29 @@ void main(){
     };
     // w wide, standing on y, centred on x
     const stand = (name, x, y, w, ...more) => { const h = w / (tex[name]?.ratio || 1.5); put(name, x - w / 2, y - h, w, h, ...more); };
-    // everything stands on the terrace of the bg picture: its top is 67 to 74% down that picture
+    // everything stands on the terrace of the bg picture: its top is 67 to 74.8% down that picture, below that is the front of the step
     const b = place(P ? { x: .5, y: .72, tx: .5, ty: .625, fit: 1.34 } : { x: .5, y: .72, tx: .5, ty: .74 }, g.bg, -lean), on = f => b.y + f * b.h;
     put('bg', b.x, b.y, b.w, b.h);
-    const rw = (P ? 1.55 * W : Math.max(1.12 * W, 1.5 * H)) * g.ruin;
-    stand('ruins', W / 2 + lean * 4, on(.845) + rw * .055, rw);   // their rocks rest on the paving beside the steps
-    const dw = (P ? Math.min(1.5 * W, .86 * H) : Math.min(.96 * W, 1.32 * H)) * g.deer;
-    stand('deer_sealed', W / 2 - lean * 10 + g.shake * 6, on((P ? .725 : .738) + g.deerY * .2) + dw * .028, dw * (1 + .004 * Math.sin(t * 1.3)), 0, 'deer_free', g.free);
-    const kh = H * (P ? .143 : .272) * g.kid, br = Math.sin(t * 1.9) * .003;
+    // Two groups of pillars. On a wide screen they are the nearest thing but the tree: always before the deer, each in its corner,
+    // their rocks running off the bottom. On a narrow one they would hide the deer: there they are a gate behind it, fixed to the terrace.
+    const gate = W < H * 1.2;
+    const pillars = (h, x, y, l) => { const w = h * .75, top = y - h * .925; put('pillars_l', x - lean * l, top, w, h); put('pillars_r', W - w - x - lean * l, top, w, h); };
+    if (gate) pillars(b.h * (P ? .36 : .56), (1 - g.bg) * W / 2, on(.712), 0);
+    const dw = P ? W * (.9 + .35 * (g.deer - .76)) : Math.min(.96 * W, 1.32 * H) * g.deer;
+    // its paws keep one point of the terrace for the whole film, with a shadow under the body: it never lifts off
+    const dx = W / 2 - lean * (gate ? 0 : 10) + g.shake * 6, paws = on(P ? .727 : .746);
+    if (tex.deer_sealed) { gl.uniform1f(layer.u('subject'), 2); quad(layer, dx - dw * .56, paws - dw * .075, dw * 1.12, dw * .13); }
+    stand('deer_sealed', dx, paws + dw * .028, dw * (1 + .004 * Math.sin(t * 1.3)), 0, 'deer_free', g.free);
+    const kh = (P ? Math.min(.143 * H, .24 * W) : .272 * H) * g.kid, br = Math.sin(t * 1.9) * .003;
     if (tex.cat_back) {
       const kw = kh * tex.cat_back.ratio * (1 - br), hh = kh * (1 + br);
-      const x = W * (P ? .585 : .552) - lean * 8;
-      const feet = on((P ? .746 : .91) - g.kidY * (P ? .05 : .75));
+      const x = W * (P ? .65 : .552) - lean * 8;
+      const feet = on(P ? .745 : .91 - g.kidY * .75);
       gl.uniform1f(layer.u('subject'), 2);
       quad(layer, x-kw*.86, feet-hh*.155, kw*1.74, hh*.25);
       put('cat_back', x-kw/2, feet-hh, kw, hh, 1);
     }
+    if (!gate) pillars(H * g.ruin, (1 - g.ruin) * H * .19 - H * .05, H * (1.03 + (g.ruin - 1) * .25), 18);
     if (g.tree < 1) {
       const th = H * (P ? .72 : 1.06) * (1 + .7 * g.tree), tw = th * (tex.trees?.ratio || .73), sw = Math.sin(t * .7) * H * .004;
       const off = (P ? Math.max(.38 * W, tw * .84 - W * .36) : .05 * W) + g.tree * 1.5 * Math.max(H, W * .6) - sw, y = -.03 * H - .2 * H * g.tree;

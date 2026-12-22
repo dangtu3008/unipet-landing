@@ -26,6 +26,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElem
   <a href="#top" class="brand"><img src="img/logo.webp" width="560" height="170" alt="UniPet, về đầu trang"></a>
   <div class="tools"><nav aria-label="UniPet"><a href="#he">Chín hệ</a><a href="#lon">Tiến hóa</a><a href="#choi">Trò chơi</a></nav>
     <button id="langBtn" aria-expanded="false" aria-controls="langs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c3.2 2.6 4.5 5.700 4.500 9.200s-1.300 6.600-4.500 9.200c-3.200-2.600-4.500-5.700-4.500-9.200s1.300-6.600 4.500-9.200Z"/></svg></button>
+    <button id="soundBtn" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500l5 4.200V5.300l-5 4.200Z"/><path class="wave" d="M15.700 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
     <div id="langs" role="group" hidden></div>
   </div>
 </div>
@@ -74,8 +75,8 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElem
       <div id="levels" class="x" style="--n:1" role="group" aria-label="Chọn cấp tiến hóa"></div>
       <ol class="steps" id="steps">
         <li><h3>Ấu thể</h3><p>Cấp 5, bé nhận hệ của mình. Bé này chọn Lửa.</p></li>
-        <li><h3>Thiếu niên</h3><p>Cấp 15, chọn Tai hoặc Đuôi. Bé này mọc Tai ngọn lửa.</p><div class="alt"><img src="img/tail-fire.webp" alt=""><span>Nhánh còn lại:<br>Đuôi lửa</span></div></li>
-        <li><h3>Trưởng thành</h3><p>Cấp 25, chọn Bờm, Sừng, hoặc bộ phận đã để dành. Bé này mọc Bờm lửa.</p><div class="alt"><img src="img/horn-fire.webp" alt=""><span>Nhánh còn lại:<br>Sừng than hồng</span></div></li>
+        <li><h3>Thiếu niên</h3><p>Cấp 15, chọn Tai hoặc Đuôi.</p><div class="branch" role="group"><button aria-pressed="true"><img src="img/ears-fire.webp" alt=""><span>Tai ngọn lửa</span></button><button aria-pressed="false"><img src="img/tail-fire.webp" alt=""><span>Đuôi lửa</span></button></div></li>
+        <li><h3>Trưởng thành</h3><p>Cấp 25, chọn Bờm, Sừng, hoặc bộ phận đã để dành.</p><div class="branch" role="group"><button aria-pressed="true"><img src="img/mane-fire.webp" alt=""><span>Bờm lửa</span></button><button aria-pressed="false"><img src="img/horn-fire.webp" alt=""><span>Sừng than hồng</span></button></div></li>
         <li><h3>Thăng hoa</h3><p>Cấp 40, mọc Cánh, hoặc nhận cả hai bộ phận chưa chọn. Mọi bộ phận đã có đều lớn lên.</p></li>
       </ol>
     </div>
@@ -110,6 +111,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElem
 <script src="gsap-3.12.5.min.js"></script>
 <script src="view.js"></script>
 <script src="fog.js"></script>
+<script src="sound.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
