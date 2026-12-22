@@ -341,23 +341,58 @@ function film() {
   let push = 0, lastPush = 0;
   addEventListener('wheel', e => {
     if (e.ctrlKey || !started) return;
-    const d = e.deltaMode ? e.deltaY * 34 : e.deltaY, now = performance.now();
+    const way = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, d = e.deltaMode ? way * 34 : way, now = performance.now();
     if (now - lastPush > 220 || d * push < 0 || now < busy) push = 0;
     lastPush = now;
     if (now < busy) return;
     push += d;
     if (Math.abs(push) > 36) { play(stop + Math.sign(push)); push = 0; }
   }, { passive: true });
-  let touch = null;
-  addEventListener('touchstart', e => { touch = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (touch === null || !started) return;
-    const d = touch - e.touches[0].clientY;
-    if (Math.abs(d) > 34) { touch = null; play(stop + Math.sign(d)); }
-  }, { passive: true });
+  // the arrows and a drag wait for the running scene change, so no press is lost
+  let queued;
+  const turn = d => { clearTimeout(queued); queued = setTimeout(() => play(stop + d), Math.max(0, busy - performance.now())); };
+  $('#prevPage').onclick = () => turn(-1);
+  $('#nextPage').onclick = () => turn(1);
+  // Dragging sideways, with the mouse or a finger, turns the page like a photo album: the scene follows the hand a little
+  // and turns on release. It also grows a little, so its edges stay outside the screen. A swipe up or down turns at once.
+  const pull = { x: 0 }, moved = [$('#view'), box], texts = $$('.scene');
+  const follow = () => {
+    const s = 1 + 2 * Math.abs(pull.x) / W, x = pull.x + (1 - s) * W / 2, y = (1 - s) * H / 2;
+    moved.forEach(e => { e.style.translate = `${x}px ${y}px`; e.style.scale = s; });
+    texts.forEach(e => { e.style.translate = pull.x * .6 + 'px'; });
+  };
+  let drag = null, dragged = false;
+  function drop(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { side, x, at } = drag, d = e.clientX - x;
+    drag = null; root.classList.remove('drag');
+    if (!side) return;
+    gsap.to(pull, { x: 0, duration: .8, ease: 'power3.out', onUpdate: follow });
+    if (e.type === 'pointerup' && (Math.abs(d) > Math.min(110, W * .16) || Math.abs(d) > 28 && performance.now() - at < 260)) turn(-Math.sign(d));
+  }
+  addEventListener('pointerdown', e => {
+    dragged = false;
+    if (drag) { if (e.pointerId !== drag.id) drop({ pointerId: drag.id, clientX: drag.x }); return; }   // a second finger: zooming
+    if (!started || e.button || e.target.closest('.bar')) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), side: false };
+  });
+  addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const x = e.clientX - drag.x, y = e.clientY - drag.y;
+    if (!drag.side) {
+      if (Math.abs(y) > 34 && Math.abs(y) > Math.abs(x)) { drag = null; dragged = true; play(stop - Math.sign(y)); return; }
+      if (Math.abs(x) < 9 || Math.abs(x) <= Math.abs(y)) return;
+      drag.side = dragged = true; root.classList.add('drag'); gsap.killTweensOf(pull); scr.setPointerCapture(e.pointerId);
+    }
+    const end = stop === 0 && x > 0 || stop === STOPS.length - 1 && x < 0;   // nothing further that way: it only gives a little
+    pull.x = W * (end ? .02 : .075) * Math.tanh(x / W * 4); follow();
+  });
+  addEventListener('pointerup', e => { drop(e); drag = null; setTimeout(() => { dragged = false; }); }); addEventListener('pointercancel', drop);
+  addEventListener('click', e => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+  addEventListener('dragstart', e => e.preventDefault());
   addEventListener('keydown', e => {
     if (!started || e.target.closest('input') || (e.key === ' ' && e.target.closest('button')) || e.ctrlKey || e.metaKey || e.altKey) return;
-    const to = { ArrowDown: stop + 1, PageDown: stop + 1, ' ': stop + 1, ArrowUp: stop - 1, PageUp: stop - 1, Home: 0, End: 9 }[e.key];
+    const to = { ArrowRight: stop + 1, ArrowLeft: stop - 1, ArrowDown: stop + 1, PageDown: stop + 1, ' ': stop + 1, ArrowUp: stop - 1, PageUp: stop - 1, Home: 0, End: 9 }[e.key];
     if (to !== undefined && !(e.key === ' ' && e.target.closest('a'))) { e.preventDefault(); Math.abs(to - stop) > 1 ? jump(to) : play(to); }
   });
 
@@ -401,6 +436,7 @@ function film() {
   function controls() {
     root.dataset.stop = stop;
     $('#awaken').disabled = stop !== 0;
+    $('#prevPage').disabled = stop === 0; $('#nextPage').disabled = stop === STOPS.length - 1;
     $('#next').hidden = true;
     $('#next').textContent = stop === 1 ? 'Giải ấn ✦' : 'Khám phá chín hệ →';
     pages.forEach((button,i) => button.setAttribute('aria-pressed', i+5 === stop));
