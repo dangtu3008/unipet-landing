@@ -16,6 +16,7 @@
 // "move" = the scroll-told version. Without it (reduced motion, no script, no WebGL) the scenes are plain stacked sections.
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('move');
 </script>
+<script src="lang.js"></script>
 </head>
 <body>
 
@@ -23,7 +24,10 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElem
 
 <div class="bar">
   <a href="#top" class="brand"><img src="img/logo.webp" width="560" height="170" alt="UniPet, về đầu trang"></a>
-  <nav aria-label="Các phần của trang"><a href="#he">Chín hệ</a><a href="#lon">Tiến hóa</a><a href="#choi">Trò chơi</a></nav>
+  <div class="tools"><nav aria-label="UniPet"><a href="#he">Chín hệ</a><a href="#lon">Tiến hóa</a><a href="#choi">Trò chơi</a></nav>
+    <button id="langBtn" aria-expanded="false" aria-controls="langs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c3.2 2.6 4.5 5.700 4.500 9.200s-1.300 6.600-4.500 9.200c-3.200-2.600-4.500-5.700-4.500-9.200s1.300-6.600 4.500-9.200Z"/></svg></button>
+    <div id="langs" role="group" hidden></div>
+  </div>
 </div>
 
 <main id="screen">
@@ -67,7 +71,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElem
     <div class="up">
       <h2 class="x">Cùng bé hệ Lửa chọn nhánh tiến hóa</h2>
       <p class="lv x" style="--n:1" aria-hidden="true"><small>Cấp</small><span id="lv">1</span></p>
-      <div id="levels" role="group" aria-label="Chọn cấp tiến hóa"></div>
+      <div id="levels" class="x" style="--n:1" role="group" aria-label="Chọn cấp tiến hóa"></div>
       <ol class="steps" id="steps">
         <li><h3>Ấu thể</h3><p>Cấp 5, bé nhận hệ của mình. Bé này chọn Lửa.</p></li>
         <li><h3>Thiếu niên</h3><p>Cấp 15, chọn Tai hoặc Đuôi. Bé này mọc Tai ngọn lửa.</p><div class="alt"><img src="img/tail-fire.webp" alt=""><span>Nhánh còn lại:<br>Đuôi lửa</span></div></li>
@@ -95,8 +99,10 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElem
   <div id="pager" aria-label="Chọn trò chơi" role="group"></div>
   <button id="next" class="action">Tiếp tục</button>
   <canvas id="fog" aria-hidden="true"></canvas>
-  <button class="turn" id="prevPage" aria-label="Trang trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 8 12l7 7.5"/></svg></button>
-  <button class="turn" id="nextPage" aria-label="Trang sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4.5 7 7.5-7 7.5"/></svg></button>
+  <div id="turns">
+    <button class="turn" id="prevPage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15 12 8l7.5 7"/></svg></button>
+    <button class="turn" id="nextPage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 9 7.5 7 7.5-7"/></svg></button>
+  </div>
   <div id="blossoms" aria-hidden="true"></div>
   <canvas id="petals" aria-hidden="true"></canvas>
 </main>

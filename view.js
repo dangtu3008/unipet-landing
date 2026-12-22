@@ -132,7 +132,7 @@ void main(){
     load, size, place,
     G: { bg: 1, ruin: 1, deer: .76, deerY: .07, shake: 0, kid: 1, kidY: 0, tree: 0, bank: 0, flood: 0, free: 0 },
     col: [.17, .08, .19], amt: [0, 0, 0], low: 1, tint: 0,
-    get now() { return cur; }, get w() { return W; }, get h() { return H; },
+    get now() { return cur; }, get mix() { return mix; }, get w() { return W; }, get h() { return H; },
     lower() { if (dpr > .8) { size(W, H, dpr * .75); k = dpr; } },
     // go to another picture; from = where the ink starts, in screen parts
     show(name, f, cut, from = [.6, .6]) {

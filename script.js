@@ -5,17 +5,8 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const view = root.classList.contains('move') && window.gsap ? makeView($('#view')) : null;
 if (!view) root.classList.remove('move');
 
-// id, name, deep colour, then ears / tail / mane / horns / wings
-const EL = [
-  ['fire', 'Lửa', '#7c1f0c', 'Tai ngọn lửa', 'Đuôi lửa', 'Bờm lửa', 'Sừng than hồng', 'Cánh lông vũ lửa'],
-  ['water', 'Nước', '#0c3f7d', 'Tai vây', 'Đuôi vây cá', 'Bờm sóng', 'Sừng san hô', 'Cánh vây'],
-  ['grass', 'Cỏ', '#27500f', 'Tai lá', 'Đuôi dây leo', 'Bờm hoa', 'Gạc cây', 'Cánh lá'],
-  ['wind', 'Gió', '#0b554c', 'Tai lông vũ', 'Đuôi mây', 'Khăn gió', 'Sừng xoáy', 'Cánh lông vũ trắng'],
-  ['earth', 'Đất', '#5d2f12', 'Tai đá', 'Đuôi chùy đá', 'Bờm pha lê', 'Sừng đá', 'Cánh hổ phách'],
-  ['ice', 'Băng', '#274282', 'Tai băng', 'Đuôi băng', 'Khăn tuyết', 'Sừng băng', 'Cánh pha lê'],
-  ['thunder', 'Sét', '#432273', 'Tai tia sét', 'Đuôi tia sét', 'Bờm điện', 'Sừng tia sét', 'Cánh bão sét'],
-  ['light', 'Ánh sáng', '#8a3a4c', 'Tai sáng', 'Đuôi tiên', 'Bờm mây sáng', 'Vương miện sáng', 'Cánh thiên thần'],
-  ['dark', 'Bóng tối', '#30145c', 'Tai bóng đêm', 'Đuôi khói', 'Bờm đêm', 'Sừng cong', 'Cánh dơi']];
+// id and deep colour; the names and parts are in lang.js
+const EL = [['fire', '#7c1f0c'], ['water', '#0c3f7d'], ['grass', '#27500f'], ['wind', '#0b554c'], ['earth', '#5d2f12'], ['ice', '#274282'], ['thunder', '#432273'], ['light', '#8a3a4c'], ['dark', '#30145c']];
 const IDS = EL.map(e => e[0]);
 
 // Retry missing element art without moving the selection controls.
@@ -29,18 +20,89 @@ document.addEventListener('error', event => {
   url.searchParams.set('retry', attempt);
   setTimeout(() => { img.src = url.href; }, 450 * attempt);
 }, true);
-$('#orbs').innerHTML = EL.map((e, i) => `<label for="el-${e[0]}"><input type="radio" name="el" id="el-${e[0]}" value="${i}"${i ? '' : ' checked'}><img width="64" height="64" src="img/el-${e[0]}.webp" alt="">${e[1]}</label>`).join('');
-function words(i) {
-  const [id, name, , ...parts] = EL[i];
-  $('#elName').textContent = name;
-  $$('#parts dd').forEach((d, n) => d.textContent = parts[n]);
-  $('#el-' + id).checked = true;
+$('#orbs').innerHTML = EL.map((e, i) => `<label for="el-${e[0]}"><input type="radio" name="el" id="el-${e[0]}" value="${i}"${i ? '' : ' checked'}><img width="64" height="64" src="img/el-${e[0]}.webp" alt=""><span></span></label>`).join('');
+
+// ---------- words, in the visitor's language ----------
+let T = TEXT[Lang.now], relayout = fitAll;
+const coarse = matchMedia('(pointer:coarse)').matches;
+const partsOf = i => T.parts[i].split('|');
+const hint = i => { $('#hint').textContent = i === 8 ? T.then : coarse ? T.swipe : T.scroll; };
+const nextLabel = stop => { $('#next').textContent = stop === 1 ? T.seal + ' ✦' : T.explore + ' →'; };
+function fill(i) {
+  $('#elName').textContent = T.el[i];
+  $$('#parts dd').forEach((d, n) => d.textContent = partsOf(i)[n]);
+  shrink($('#elName'), $('#elName').offsetWidth, $('#who').clientWidth);
 }
+function words(i) { fill(i); $('#el-' + IDS[i]).checked = true; }
+function shrink(e, wide, room) {
+  e.style.fontSize = '';
+  if (wide > room) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * room / wide + 'px';
+}
+// a title appears word by word
+function title(h, text) {
+  let gold = false, n = 0;
+  h.setAttribute('aria-label', text.replace(/[~|]/g, ''));
+  h.innerHTML = text.split(/([ ~|]+)/).map(t => {
+    if (/^[ ~|]+$/.test(t)) { gold ||= t.includes('|'); return t.includes(' ') ? ' ' : ''; }
+    return t && `<span class="w${gold ? ' g' : ''}" aria-hidden="true" style="--n:${n++}">${t}</span>`;
+  }).join('');
+}
+// Long words get smaller letters instead of leaving the screen. Returns where the words of the nine worlds end.
+function fitAll() {
+  for (const h of $$('[data-words]')) { h.style.fontSize = ''; shrink(h, Math.max(...[...h.children].map(w => w.offsetWidth)), h.clientWidth); }
+  const dl = $('#parts'), all = IDS.map((_, i) => i);
+  dl.style.zoom = '';
+  const r = document.createRange(), wide = d => { r.selectNodeContents(d); return r.getBoundingClientRect().width; };
+  dl.style.setProperty('--slot', Math.max(...$$('#parts dt').map(wide)) + 9 + 'px');
+  const over = Math.max(...all.map(i => { fill(i); return dl.scrollWidth / dl.clientWidth; }));
+  if (over > 1) dl.style.zoom = Math.max(.76, .99 / over);
+  const end = Math.max(...all.map(i => { $('#elName').style.fontSize = ''; fill(i); return $('#who').getBoundingClientRect().bottom; }));
+  $('#elName').style.fontSize = ''; fill(+$('#orbs input:checked').value);
+  return end;
+}
+function speak(code) {
+  Lang.use(code); T = TEXT[code];
+  const put = (q, text) => { $(q).textContent = text; }, each = (q, list) => $$(q).forEach((e, i) => { e.textContent = list[i]; });
+  document.title = T.title; $('meta[name=description]').content = T.intro;
+  $('.brand img').alt = T.home; $('#view').setAttribute('aria-label', T.title);
+  each('.bar nav a', T.nav); put('.kicker', T.kicker); title($('h1'), T.h1); put('.title p', T.intro);
+  put('#awaken', '✦ \u00a0 ' + T.seal); $('.cue span').firstChild.data = T.cue; put('.s2', T.s2); put('.s3', T.s3);
+  put('.who h2', T.which); each('#parts dt', T.slots); put('.who small', T.note); each('#orbs label span', T.el); $('#orbs').setAttribute('aria-label', T.which);
+  hint(+$('#orbs input:checked').value);
+  put('.up h2', T.grow); put('.lv small', T.level); each('#steps h3', T.ages.map(a => a[0])); each('#steps li>p', T.ages.map(a => a[1]));
+  const fire = partsOf(0), left = T.otherParts || [fire[1], fire[3]];
+  $$('.alt span').forEach((e, i) => e.replaceChildren(T.other, document.createElement('br'), left[i]));
+  put('.games h2', T.four); $('#pager').setAttribute('aria-label', T.four);
+  $$('.game').forEach((g, i) => { title(g.querySelector('h3'), T.games[i][0]); g.querySelector('p').textContent = T.games[i][1]; });
+  put('.bye h2', T.bye); put('.again', T.again + ' →'); put('.foot p', T.foot);
+  $('#prevPage').setAttribute('aria-label', T.prev); $('#nextPage').setAttribute('aria-label', T.next);
+  $$('#levels button').forEach(e => e.setAttribute('aria-label', T.level + ' ' + e.textContent));
+  $$('#pager button').forEach((e, i) => e.setAttribute('aria-label', T.games[i][0].replace(/~/g, '')));
+  nextLabel(+root.dataset.stop);
+  $('#langBtn').setAttribute('aria-label', `${T.lang}: ${T.own}`); $('#langBtn').title = T.lang; $('#langs').setAttribute('aria-label', T.lang);
+  $$('#langs button').forEach(e => e.setAttribute('aria-pressed', e.value === code));
+  relayout();
+}
+
+// the globe and its list
+const langs = $('#langs'), langBtn = $('#langBtn');
+const openLangs = on => { langs.hidden = !on; langBtn.setAttribute('aria-expanded', on); };
+for (const code in TEXT) {
+  const b = document.createElement('button');
+  b.value = code; b.lang = code; b.textContent = TEXT[code].own;
+  b.onclick = () => { try { localStorage.setItem('unipet-lang', code); } catch { } openLangs(false); langBtn.focus({ preventScroll: true }); speak(code); };
+  langs.append(b);
+}
+langBtn.onclick = () => openLangs(langs.hidden);
+addEventListener('pointerdown', e => { if (!e.target.closest('#langs,#langBtn')) openLangs(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !langs.hidden) { openLangs(false); langBtn.focus(); } });
+speak(Lang.now);
+document.fonts?.addEventListener('loadingdone', () => relayout());
 
 // ---------- still version ----------
 if (!view) {
   $('#stillcat').src = 'img/cat_fire.webp';
-  $$('[data-still]').forEach(e => { const im = new Image(); im.src = `img/${e.dataset.still}.webp`; im.alt = e.dataset.alt || ''; im.className = 'still'; e.prepend(im); });
+  $$('[data-still]').forEach(e => { const im = new Image(); im.src = `img/${e.dataset.still}.webp`; im.alt = ''; im.className = 'still'; e.prepend(im); });
   $('#orbs').addEventListener('change', e => { const i = +e.target.value; words(i); $('.worlds .still').src = `img/stage_${IDS[i]}.webp`; $('#stillcat').src = `img/cat_${IDS[i]}.webp`; });
 }
 
@@ -144,11 +206,6 @@ function film() {
     cx.globalAlpha = 1;
   }
 
-  // ---------- text that rises word by word ----------
-  $$('[data-words]').forEach(h => {
-    h.setAttribute('aria-label', h.textContent);
-    h.innerHTML = h.textContent.split(' ').map((w, i) => `<span class="w" aria-hidden="true"><span style="--n:${i}">${w}</span></span>`).join(' ');
-  });
   $('#seal').innerHTML = EL.map((e, i) => `<img style="--i:${i}" src="img/el-${e[0]}.webp" alt="">`).join('');
 
   // ---------- the opening, 0..100 over its stretch of the film ----------
@@ -205,6 +262,8 @@ function film() {
   const endAt = () => portrait() ? { x: .47, y: 0, tx: .5, ty: 0, fit: .61 } : { x: .52, y: .8, tx: .5, ty: .8 };
   const from = () => [spot.x / W || .6, (spot.y - spot.w * .2) / H || .6];
   const go = (name, f) => { if (view.now !== name) { if (view.ready(name)) view.show(name, f, fogged() < .08, from()); else view.load(name).catch(() => {}); } };
+  // The pet comes when its own terrace is on screen. A pet already there changes in place.
+  const dress = (stage, name, burst) => { if (view.now === stage && (pet || view.mix > .52)) wear(name, burst); };
   // A signed sweep covers the scene at zero. Both halves travel in the same direction.
   const sweep = () => veil.phase < 1 ? veil.phase : clamp(-1, 1, (cur-AT.worlds)/.49);
   const fogged = () => Math.abs(sweep());
@@ -215,7 +274,7 @@ function film() {
   const levelButtons = levels.map((level, i) => {
     const button = document.createElement('button');
     button.textContent = level;
-    button.setAttribute('aria-label', 'Cấp ' + level);
+    button.setAttribute('aria-label', T.level + ' ' + level);
     button.onclick = () => { selectedLevel = i; };
     $('#levels').append(button);
     return button;
@@ -239,11 +298,11 @@ function film() {
         const first = el < 0; el = i;
         labelTransition?.kill();
         $('#count').textContent = (i+1) + ' / 9';
-        $('#hint').textContent = i === 8 ? 'Tiếp theo · Tiến hóa' : (matchMedia('(pointer:coarse)').matches ? 'Vuốt để đổi hệ' : 'Cuộn để đổi hệ');
+        hint(i);
         labelTransition = gsap.timeline().to('#who .v', { opacity: 0, duration: first ? 0 : .12, stagger: 0, ease: 'sine.in' }).add(() => words(i))
           .fromTo('#who .v', { opacity: 0 }, { opacity: 1, duration: .25, stagger: .015, ease: 'power3.out' });
       }
-      col = hex(EL[i][2]); go('stage_' + id, focus('stage_' + id)); wear('cat_' + id, [EL[i][2], '#fff', '#ffe6b0']);
+      col = hex(EL[i][1]); go('stage_' + id, focus('stage_' + id)); dress('stage_' + id, 'cat_' + id, [EL[i][1], '#fff', '#ffe6b0']);
     }
     if (s === 'grow') {
       const LV = levels, f = selectedLevel === null ? Math.min(3.999, (age += dt) / 3.6) : selectedLevel + .5, i = f | 0, a = i ? LV[i - 1] : 1, c = unit((f - i) / .35);
@@ -255,7 +314,7 @@ function film() {
         $$('#steps li').forEach((x, k) => x.classList.toggle('on', k === n));
         if (up && n) gsap.fromTo('.halo', { x: spot.x, y: spot.y - spot.w * .2, scale: .3, opacity: 1 }, { scale: 4.5, opacity: 0, duration: 1.2, ease: 'power2.out' });
       }
-      col = PLUM; go('stage_evo', focus('stage_evo')); wear('evo_' + (n + 1), ['#ffcf6b', '#ff9a4c', '#fff2c8']);
+      col = PLUM; go('stage_evo', focus('stage_evo')); dress('stage_evo', 'evo_' + (n + 1), ['#ffcf6b', '#ff9a4c', '#fff2c8']);
     }
     if (s === 'games') {
       const i = clamp(0, 3, cur - AT.games | 0);
@@ -303,7 +362,8 @@ function film() {
 
   // ---------- size and scroll ----------
   const fog = makeFog($('#fog')), scr = $('#screen');
-  const room = () => { worldTextEnd = $('#who').getBoundingClientRect().bottom + 15; textEnd = Math.max(...['#who', '.up'].map(q => $(q).getBoundingClientRect().bottom)) + 8; };
+  const room = () => { worldTextEnd = fitAll() + 15; textEnd = Math.max(worldTextEnd - 7, $('.up').getBoundingClientRect().bottom + 8); };
+  relayout = room;
   document.fonts?.ready.then(room);
   function size() {
     const w = scr.clientWidth, h = scr.clientHeight;
@@ -340,7 +400,7 @@ function film() {
   // a trackpad keeps sending small moves long after the finger has left: only real pushes count
   let push = 0, lastPush = 0;
   addEventListener('wheel', e => {
-    if (e.ctrlKey || !started) return;
+    if (e.ctrlKey || !started || e.target.closest('#langs')) return;
     const way = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, d = e.deltaMode ? way * 34 : way, now = performance.now();
     if (now - lastPush > 220 || d * push < 0 || now < busy) push = 0;
     lastPush = now;
@@ -391,7 +451,7 @@ function film() {
   addEventListener('click', e => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
   addEventListener('dragstart', e => e.preventDefault());
   addEventListener('keydown', e => {
-    if (!started || e.target.closest('input') || (e.key === ' ' && e.target.closest('button')) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!started || e.target.closest('input,#langs') || (e.key === ' ' && e.target.closest('button')) || e.ctrlKey || e.metaKey || e.altKey) return;
     const to = { ArrowRight: stop + 1, ArrowLeft: stop - 1, ArrowDown: stop + 1, PageDown: stop + 1, ' ': stop + 1, ArrowUp: stop - 1, PageUp: stop - 1, Home: 0, End: 9 }[e.key];
     if (to !== undefined && !(e.key === ' ' && e.target.closest('a'))) { e.preventDefault(); Math.abs(to - stop) > 1 ? jump(to) : play(to); }
   });
@@ -428,7 +488,7 @@ function film() {
 
   const pages = $$('.game').map((game,i) => {
     const button = document.createElement('button');
-    button.setAttribute('aria-label', game.querySelector('h3').getAttribute('aria-label'));
+    button.setAttribute('aria-label', T.games[i][0].replace(/~/g, ''));
     button.addEventListener('click', () => jump(5+i));
     $('#pager').append(button);
     return button;
@@ -438,7 +498,7 @@ function film() {
     $('#awaken').disabled = stop !== 0;
     $('#prevPage').disabled = stop === 0; $('#nextPage').disabled = stop === STOPS.length - 1;
     $('#next').hidden = true;
-    $('#next').textContent = stop === 1 ? 'Giải ấn ✦' : 'Khám phá chín hệ →';
+    nextLabel(stop);
     pages.forEach((button,i) => button.setAttribute('aria-pressed', i+5 === stop));
     $$('.bar nav a').forEach((link,i) => {
       if ([3,4,5][i] === Math.min(stop,5) && stop < 9) link.setAttribute('aria-current','location');
