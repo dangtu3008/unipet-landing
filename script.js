@@ -74,7 +74,7 @@ function speak(code) {
   $$('.branch span').forEach((e, i) => { e.textContent = names[i]; }); $$('.branch').forEach(e => e.setAttribute('aria-label', T.grow));
   put('.games h2', T.four); $('#pager').setAttribute('aria-label', T.four);
   $$('.game').forEach((g, i) => { title(g.querySelector('h3'), T.games[i][0]); g.querySelector('p').textContent = T.games[i][1]; });
-  put('.bye h2', T.bye); put('.again', T.again + ' →'); put('.foot p', T.foot);
+  put('.bye h2', T.bye); put('.again', T.again + ' →'); $$('.store small').forEach(e => { e.textContent = T.soon; }); put('.foot p', T.foot);
   $('#prevPage').setAttribute('aria-label', T.prev); $('#nextPage').setAttribute('aria-label', T.next);
   $$('#levels button').forEach(e => e.setAttribute('aria-label', T.level + ' ' + e.textContent));
   $$('#pager button').forEach((e, i) => e.setAttribute('aria-label', T.games[i][0].replace(/~/g, '')));
@@ -100,7 +100,14 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !langs.hidden) { op
 speak(Lang.now);
 document.fonts?.addEventListener('loadingdone', () => relayout());
 
-addEventListener('click', e => { if (e.target.closest('#langBtn,#langs button')) Sound.play('click'); });
+// The store pages. Empty = the button waits with "coming soon"; paste the address once the store has approved the game.
+const STORES = { googlePlay: '', appStore: '' };
+for (const [id, url] of Object.entries(STORES)) if (url) {
+  const a = document.getElementById(id);
+  a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); a.querySelector('small').remove();
+}
+// every press of a button is a drop of water (a label also sends a second click, from its own input)
+addEventListener('click', e => { if (e.target.closest?.('button,a[href],label') && !e.target.matches('input')) Sound.play('click'); });
 
 // ---------- still version ----------
 if (!view) {
@@ -294,7 +301,7 @@ function film() {
   // at two of the ages the visitor picks one of two branches, and the big pet shows it
   const other = [false, false, false, false];
   $$('.branch').forEach((box, i) => box.querySelectorAll('button').forEach((button, k, both) => {
-    button.onclick = () => { other[i + 1] = !!k; selectedLevel = i + 1; both.forEach((b, n) => b.setAttribute('aria-pressed', n === k)); Sound.play('card'); };
+    button.onclick = () => { other[i + 1] = !!k; selectedLevel = i + 1; both.forEach((b, n) => b.setAttribute('aria-pressed', n === k)); };
   }));
   let world = 0, age = 0, labelTransition;
 

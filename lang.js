@@ -4,7 +4,7 @@
 // el: the nine elements in page order; parts: ears / tail / mane / horns / wings of each element.
 const TEXT = {
   vi: {
-    own: 'Tiếng Việt', lang: 'Ngôn ngữ', sound: 'Âm thanh',
+    own: 'Tiếng Việt', lang: 'Ngôn ngữ', sound: 'Âm thanh', soon: 'Sắp ra mắt',
     title: 'UniPet – Đánh thức thần thú | Game nuôi thú cưng 3D', home: 'UniPet, về đầu trang', nav: ['Chín hệ', 'Tiến hóa', 'Trò chơi'],
     kicker: 'Nuôi thú cưng 3D trên điện thoại', h1: 'Đánh thức |thần thú',
     intro: 'Đón một bé mèo hay cún, chọn hệ tiến hóa và cùng bé giải cứu Thung lũng Hoa Đào.',
@@ -21,7 +21,7 @@ const TEXT = {
     prev: 'Trang trước', next: 'Trang sau' },
 
   en: {
-    own: 'English', lang: 'Language', sound: 'Sound',
+    own: 'English', lang: 'Language', sound: 'Sound', soon: 'Coming soon',
     title: 'UniPet – Wake the Guardian Beasts | 3D pet game', home: 'UniPet, back to the start', nav: ['Elements', 'Evolution', 'Games'],
     kicker: 'Raise a 3D pet on your phone', h1: 'Wake the |Guardian Beasts',
     intro: 'Adopt a kitten or a puppy, choose its element and free Peach Blossom Valley together.',
@@ -38,7 +38,7 @@ const TEXT = {
     prev: 'Previous page', next: 'Next page' },
 
   'zh-Hans': {
-    own: '简体中文', lang: '语言', sound: '声音',
+    own: '简体中文', lang: '语言', sound: '声音', soon: '即将推出',
     title: 'UniPet – 唤醒神兽 | 3D 宠物养成游戏', home: 'UniPet，返回开头', nav: ['九大属性', '进化', '玩法'],
     kicker: '手机上的 3D 宠物养成', h1: '唤醒~|神兽',
     intro: '领养一只小猫或小狗，选择进化属性，和它一起拯救桃花谷。',
@@ -55,7 +55,7 @@ const TEXT = {
     prev: '上一页', next: '下一页' },
 
   'zh-Hant': {
-    own: '繁體中文', lang: '語言', sound: '聲音',
+    own: '繁體中文', lang: '語言', sound: '聲音', soon: '即將推出',
     title: 'UniPet – 喚醒神獸 | 3D 寵物養成遊戲', home: 'UniPet，返回開頭', nav: ['九大屬性', '進化', '玩法'],
     kicker: '手機上的 3D 寵物養成', h1: '喚醒~|神獸',
     intro: '領養一隻小貓或小狗，選擇進化屬性，和牠一起拯救桃花谷。',
@@ -72,7 +72,7 @@ const TEXT = {
     prev: '上一頁', next: '下一頁' },
 
   ja: {
-    own: '日本語', lang: '言語', sound: 'サウンド',
+    own: '日本語', lang: '言語', sound: 'サウンド', soon: '近日公開',
     title: 'UniPet – 神獣を目覚めさせよう | 3Dペット育成ゲーム', home: 'UniPet、最初に戻る', nav: ['九つの属性', '進化', 'ゲーム'],
     kicker: 'スマホで楽しむ3Dペット育成', h1: '神獣を~|目覚めさせよう',
     intro: '子猫か子犬を迎えて属性を選び、いっしょに桃花の谷を救おう。',
@@ -89,7 +89,7 @@ const TEXT = {
     prev: '前のページ', next: '次のページ' },
 
   ko: {
-    own: '한국어', lang: '언어', sound: '사운드',
+    own: '한국어', lang: '언어', sound: '사운드', soon: '출시 예정',
     title: 'UniPet – 신수를 깨워라 | 3D 펫 육성 게임', home: 'UniPet, 처음으로', nav: ['아홉 속성', '진화', '게임'],
     kicker: '스마트폰에서 즐기는 3D 펫 육성', h1: '신수를 |깨워라',
     intro: '아기 고양이나 강아지를 데려와 속성을 고르고, 함께 복사꽃 골짜기를 구해 주세요.',
@@ -106,7 +106,7 @@ const TEXT = {
     prev: '이전 페이지', next: '다음 페이지' },
 
   fr: {
-    own: 'Français', lang: 'Langue', sound: 'Son',
+    own: 'Français', lang: 'Langue', sound: 'Son', soon: 'Bientôt',
     title: 'UniPet – Réveillez les bêtes sacrées | Jeu d’animal 3D', home: 'UniPet, retour au début', nav: ['Éléments', 'Évolution', 'Jeux'],
     kicker: 'Un compagnon 3D sur votre téléphone', h1: 'Réveillez |les bêtes |sacrées',
     intro: 'Adoptez un chaton ou un chiot, choisissez son élément et libérez ensemble la vallée des Pêchers.',
@@ -123,7 +123,7 @@ const TEXT = {
     prev: 'Page précédente', next: 'Page suivante' },
 
   de: {
-    own: 'Deutsch', lang: 'Sprache', sound: 'Ton',
+    own: 'Deutsch', lang: 'Sprache', sound: 'Ton', soon: 'Demnächst',
     title: 'UniPet – Wecke die Wächtertiere | 3D-Haustierspiel', home: 'UniPet, zum Anfang', nav: ['Elemente', 'Evolution', 'Spiele'],
     kicker: 'Dein 3D-Haustier auf dem Handy', h1: 'Wecke die |Wächtertiere',
     intro: 'Nimm ein Kätzchen oder einen Welpen auf, wähle sein Element und rettet gemeinsam das Pfirsichblütental.',
@@ -140,7 +140,7 @@ const TEXT = {
     prev: 'Vorherige Seite', next: 'Nächste Seite' },
 
   es: {
-    own: 'Español', lang: 'Idioma', sound: 'Sonido',
+    own: 'Español', lang: 'Idioma', sound: 'Sonido', soon: 'Próximamente',
     title: 'UniPet – Despierta a las bestias sagradas | Juego de mascotas 3D', home: 'UniPet, volver al inicio', nav: ['Elementos', 'Evolución', 'Juegos'],
     kicker: 'Cría una mascota 3D en tu móvil', h1: 'Despierta a |las bestias |sagradas',
     intro: 'Adopta un gatito o un cachorro, elige su elemento y salvad juntos el Valle de los Melocotoneros.',
@@ -157,7 +157,7 @@ const TEXT = {
     prev: 'Página anterior', next: 'Página siguiente' },
 
   pt: {
-    own: 'Português (Brasil)', lang: 'Idioma', sound: 'Som',
+    own: 'Português (Brasil)', lang: 'Idioma', sound: 'Som', soon: 'Em breve',
     title: 'UniPet – Desperte as feras sagradas | Jogo de pet 3D', home: 'UniPet, voltar ao início', nav: ['Elementos', 'Evolução', 'Jogos'],
     kicker: 'Crie um pet 3D no celular', h1: 'Desperte |as feras |sagradas',
     intro: 'Adote um gatinho ou um cãozinho, escolha o elemento dele e salvem juntos o Vale dos Pessegueiros.',
@@ -174,7 +174,7 @@ const TEXT = {
     prev: 'Página anterior', next: 'Próxima página' },
 
   ru: {
-    own: 'Русский', lang: 'Язык', sound: 'Звук',
+    own: 'Русский', lang: 'Язык', sound: 'Звук', soon: 'Скоро',
     title: 'UniPet – Разбуди священных зверей | 3D-игра о питомцах', home: 'UniPet, в начало', nav: ['Стихии', 'Эволюция', 'Игры'],
     kicker: '3D-питомец в твоём телефоне', h1: 'Разбуди |священных |зверей',
     intro: 'Возьми котёнка или щенка, выбери его стихию и вместе спасите Персиковую долину.',
@@ -191,7 +191,7 @@ const TEXT = {
     prev: 'Предыдущая страница', next: 'Следующая страница' },
 
   id: {
-    own: 'Bahasa Indonesia', lang: 'Bahasa', sound: 'Suara',
+    own: 'Bahasa Indonesia', lang: 'Bahasa', sound: 'Suara', soon: 'Segera hadir',
     title: 'UniPet – Bangunkan hewan suci | Game peliharaan 3D', home: 'UniPet, kembali ke awal', nav: ['Elemen', 'Evolusi', 'Game'],
     kicker: 'Rawat peliharaan 3D di ponselmu', h1: 'Bangunkan |hewan suci',
     intro: 'Adopsi anak kucing atau anjing, pilih elemennya, dan selamatkan Lembah Bunga Persik bersama.',
@@ -208,7 +208,7 @@ const TEXT = {
     prev: 'Halaman sebelumnya', next: 'Halaman berikutnya' },
 
   th: {
-    own: 'ไทย', lang: 'ภาษา', sound: 'เสียง',
+    own: 'ไทย', lang: 'ภาษา', sound: 'เสียง', soon: 'เร็ว ๆ นี้',
     title: 'UniPet – ปลุกสัตว์เทพ | เกมเลี้ยงสัตว์ 3D', home: 'UniPet กลับไปหน้าแรก', nav: ['เก้าธาตุ', 'วิวัฒนาการ', 'เกม'],
     kicker: 'เลี้ยงสัตว์ 3D บนมือถือ', h1: 'ปลุก~|สัตว์เทพ',
     intro: 'รับลูกแมวหรือลูกหมามาเลี้ยง เลือกธาตุ แล้วช่วยกันกอบกู้หุบเขาดอกท้อ',
