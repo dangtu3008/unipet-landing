@@ -2,7 +2,7 @@
 // key before any sound, the first one only has to let it go.
 // The files and the two tables come from tools/audio/make_landing_audio.py.
 const LOOP = [.25, 100.2500];
-const SFX = { click: [0.100, 2.20], whoosh: [2.450, 1.50], gather: [4.100, 2.60], break: [6.850, 3.60], evolve: [10.600, 2.20], card: [12.950, 1.00] };
+const SFX = { click: [0.100, 3.00], whoosh: [3.250, 1.50], gather: [4.900, 2.60], break: [7.650, 3.60], evolve: [11.400, 2.20], card: [13.750, 1.00] };
 const Sound = (() => {
   const btn = document.querySelector('#soundBtn'), root = document.documentElement;
   let on = true, ctx, out, song, fx, tune, waiting, dropped = -1e3;
@@ -34,7 +34,7 @@ const Sound = (() => {
   }
   addEventListener('load', () => { if (on) start(); });
   const wake = e => { if (on && ctx?.state !== 'running' && !e.target.closest?.('#soundBtn')) start(); };
-  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, wake, true);
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, wake, true);
   document.addEventListener('visibilitychange', () => { if (ctx && on) document.hidden ? ctx.suspend() : ctx.resume(); });
   btn.onclick = toggle; show();
   // the very first press comes a moment before the sound is let go: it is heard then
