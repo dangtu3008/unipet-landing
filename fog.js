@@ -56,8 +56,8 @@ void main(){
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const U = k => gl.getUniformLocation(pr, k), uS = U('size'), uP = U('p');
   return {
-    // cloud is soft: half of the screen's resolution is enough
-    size(w, h) { cv.width = w / 2 | 0; cv.height = h / 2 | 0; gl.viewport(0, 0, cv.width, cv.height); },
+    // cloud is soft: half of the screen's resolution is enough, a third on a weak machine
+    size(w, h) { const k = document.documentElement.classList.contains('lite') ? 3 : 2; cv.width = w / k | 0; cv.height = h / k | 0; gl.viewport(0, 0, cv.width, cv.height); },
     frame(ms, clear) {
       const on = Math.abs(clear) < .995;
       cv.style.visibility = on ? 'visible' : 'hidden';

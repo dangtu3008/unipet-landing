@@ -1,7 +1,7 @@
 // The moving picture behind the page: one WebGL canvas that draws the layered valley of the opening and dissolves
 // every later picture into the next like ink, so no two scenes ever meet at a cut edge.
 window.makeView = cv => {
-  const gl = cv.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  const gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const HEAD = `#version 300 es
 precision highp float;
@@ -53,7 +53,7 @@ void main(){
     o=vec4(vec3(.17,.065,.18)*a,a);return;
   }
   vec2 q=vec2(flip>.5?1.-uv.x:uv.x,uv.y);
-  vec4 c=mix(texture(A,q),texture(B,q),swap);
+  vec4 c=texture(A,q);if(swap>0.)c=mix(c,texture(B,q),swap);
   if(c.a<.004)discard;
   if(flood<1.){
     float l=dot(c.rgb,vec3(.3,.59,.11));
@@ -97,22 +97,34 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   };
-  const waits = {};
+  // a tall phone sees only a slice of the wide pictures: it loads that slice alone (<name>_p, made by make_landing_art.py)
+  const SLICE = { bg: [.3, .7], stage_evo: [.43, .9], mode_survival: [.33, 1], mode_tower: [.35, 1], mode_runner: [.29, .99], mode_gems: [.2, 1], ending: [.08, .86] };
+  const slice = n => SLICE[n] || (n.startsWith('stage_') ? [.43, .82] : null);
+  let phone = innerWidth < innerHeight * .7;
+  const tall = () => W < H * (phone ? .73 : .7);   // a sliding address bar must not swap the pictures to and fro
+  let waits = {};
   const load = name => waits[name] ??= (async () => {
-    const src = `img/${name}.webp`, how = { premultiplyAlpha: 'premultiply' };
+    const cut = phone && slice(name), mine = waits, src = `img/${name}${cut ? '_p' : ''}.webp`, how = { premultiplyAlpha: 'premultiply' };
     // from a blob the picture is unpacked off the main thread, so loading never stalls the scroll
     const bmp = await fetch(src).then(r => r.blob()).then(b => createImageBitmap(b, how)).catch(async () => {
       const im = new Image(); im.src = src; await im.decode(); return createImageBitmap(im, how);
     });
+    if (mine !== waits) return bmp.close();   // the phone was turned meanwhile
     const x = gl.createTexture(); bind(0, x);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
-    gl.generateMipmap(gl.TEXTURE_2D); wrap(gl.LINEAR_MIPMAP_LINEAR);
-    x.ratio = bmp.width / bmp.height; tex[name] = x; bmp.close();
+    if (cut) wrap(gl.LINEAR); else { gl.generateMipmap(gl.TEXTURE_2D); wrap(gl.LINEAR_MIPMAP_LINEAR); }
+    x.cut = cut; x.ratio = cut ? 1.5 : bmp.width / bmp.height; tex[name] = x; bmp.close();
   })().catch(e => { setTimeout(() => { delete waits[name]; }, 1500); throw e; });   // a dropped picture may be asked for again
 
-  let W = 1, H = 1, k = 1.5, dpr = 1, cur = 'gate', focus = null, mix = 1, speed = 1, snapped = false;
-  const size = (w, h, scale) => {
-    W = w; H = h; dpr = scale ?? Math.min(devicePixelRatio || 1, k);
+  let W = 1, H = 1, k = matchMedia('(pointer:coarse)').matches ? 2 : 1.5, dpr = 1, cur = 'gate', focus = null, mix = 1, snapped = false, drawn = '', odd = false, seen = null;
+  const size = (w, h) => {
+    W = w; H = h; dpr = Math.min(devicePixelRatio || 1, k); drawn = '';
+    if (tall() !== phone) {   // turned round: the other cut of every sliced picture
+      phone = !phone; waits = {}; const old = Object.keys(tex).filter(slice);
+      for (const n in tex) if (!old.includes(n)) waits[n] = Promise.resolve();
+      for (const n of old) { gl.deleteTexture(tex[n]); delete tex[n]; }
+      load('bg').catch(() => {}); if (cur !== 'gate') load(cur).catch(() => {});
+    }
     cv.width = W * dpr | 0; cv.height = H * dpr | 0; gl.viewport(0, 0, cv.width, cv.height); snapped = false; mix = 1;
   };
   // cover the screen, keeping the picture's own point (x,y) as near as possible to the screen point (tx,ty)
@@ -133,20 +145,45 @@ void main(){
     G: { bg: 1, ruin: 1, deer: .76, shake: 0, kid: 1, kidY: 0, tree: 0, bank: 0, flood: 0, free: 0 },
     col: [.17, .08, .19], amt: [0, 0, 0], low: 1, tint: 0,
     get now() { return cur; }, get mix() { return mix; }, get w() { return W; }, get h() { return H; },
-    lower() { if (dpr > .8) { size(W, H, dpr * .75); k = dpr; } },
+    lite: false,
+    lower(to = Math.max(1, dpr * .8)) { if (dpr > to) { k = to; size(W, H); } },
+    // how long this machine takes to draw the picture on screen, in ms (reading a pixel back makes it finish the work)
+    cost() {
+      const px = new Uint8Array(4), run = n => { const a = performance.now(); for (let i = 0; i < n; i++) { paint(i, 0, 1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - a) / n; };
+      run(2); return run(3);
+    },
     // go to another picture; from = where the ink starts, in screen parts
     show(name, f, cut, from = [.6, .6]) {
       if (cut || !tex[name] && name !== 'gate') { mix = 1; }
-      else { bind(0, snapTex); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, cv.width, cv.height, 0); wrap(gl.LINEAR); snapped = true; mix = 0; }
-      cur = name; focus = f; v.from = from;
+      else {
+        if (seen) paint(...seen);   // the last frame again: the canvas does not keep it, which phones thank us for
+        bind(0, snapTex); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, cv.width, cv.height, 0); wrap(gl.LINEAR); snapped = true; mix = 0;
+      }
+      cur = name; focus = f; v.from = from; drawn = '';
     },
     ready: name => name === 'gate' || !!tex[name],
     frame(ms, dt, lean, zoom) {
+      if (cur !== 'gate' && tex[cur]) mix = Math.min(1, mix + dt / (focus?.diameter ? .78 : 2));
+      // nothing moved: the picture on screen stays; the valley always moves, on a weak machine every other frame
+      if (cur === 'gate') { drawn = ''; if (v.lite && (odd = !odd)) return; }
+      else {
+        const now = [cur, !!tex[cur], mix, focus?.diameter ? 0 : lean, focus?.diameter ? 0 : zoom, ...v.amt, ...v.col, v.low, v.tint].map(x => x.toFixed ? x.toFixed(4) : x).join();
+        if (now === drawn) return;
+        drawn = now;
+      }
+      paint(ms, lean, zoom);
+    },
+    from: [.6, .6],
+  };
+
+  // a sliced picture fills only its own part of the place meant for the whole one
+  const part = (x, r) => x.cut ? { ...r, x: r.x + r.w * x.cut[0], w: r.w * (x.cut[1] - x.cut[0]) } : r;
+  function paint(ms, lean, zoom) {
+      seen = [ms, lean, zoom];
       const t = ms / 1000;
       if (cur === 'gate') valley(t, lean);
       else if (tex[cur]) {
-        mix = Math.min(1, mix + dt / (focus?.diameter ? .78 : 2));
-        const r = place(focus, zoom, lean), e = mix * mix * mix * (mix * (6 * mix - 15) + 10);
+        const r = part(tex[cur], place(focus, zoom, lean)), e = mix * mix * mix * (mix * (6 * mix - 15) + 10);
         pic.use(); bind(0, snapped ? snapTex : tex[cur]); bind(1, tex[cur]);
         gl.uniform1i(pic.u('A'), 0); gl.uniform1i(pic.u('B'), 1); gl.uniform1f(pic.u('t'), t);
         gl.uniform4f(pic.u('ra'), 0, 0, W, H); gl.uniform4f(pic.u('rb'), r.x, r.y, r.w, r.h);
@@ -155,9 +192,7 @@ void main(){
         quad(pic, 0, 0, W, H);
       }
       shade.use(); gl.uniform3fv(shade.u('col'), v.col); gl.uniform3fv(shade.u('amt'), v.amt); gl.uniform1f(shade.u('low'), v.low); gl.uniform1f(shade.u('tint'), v.tint); gl.uniform1f(shade.u('tall'), W < H * .9 ? 1 : 0); quad(shade, 0, 0, W, H);
-    },
-    from: [.6, .6],
-  };
+  }
 
   function valley(t, lean) {
     const g = v.G, P = W < H;
@@ -173,7 +208,7 @@ void main(){
     const stand = (name, x, y, w, ...more) => { const h = w / (tex[name]?.ratio || 1.5); put(name, x - w / 2, y - h, w, h, ...more); };
     // everything stands on the terrace of the bg picture: its top is 67 to 74.8% down that picture, below that is the front of the step
     const b = place(P ? { x: .5, y: .72, tx: .5, ty: .625, fit: 1.34 } : { x: .5, y: .72, tx: .5, ty: .74 }, g.bg, -lean), on = f => b.y + f * b.h;
-    put('bg', b.x, b.y, b.w, b.h);
+    if (tex.bg) { const s = part(tex.bg, b); put('bg', s.x, s.y, s.w, s.h); }
     // Two groups of pillars. On a wide screen they are the nearest thing but the tree: always before the deer, each in its corner,
     // their rocks running off the bottom. On a narrow one they would hide the deer: there they are a gate behind it, fixed to the terrace.
     const gate = W < H * 1.2;

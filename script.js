@@ -164,7 +164,7 @@ function film() {
   // Paint each blossom once. The browser animates its transform independently
   // of WebGL and the burst canvas, including during scene changes.
   function blossomField(){
-    const layer = $('#blossoms'), count = W < 700 ? 17 : 33;
+    const layer = $('#blossoms'), count = view.lite ? 8 : W < 700 ? 17 : 33;
     layer.replaceChildren();
     for(let i=0;i<count;i++){
       const near = Math.random(), width = 9 + near*near*23;
@@ -351,6 +351,10 @@ function film() {
     if (s === 'rest') { col = PLUM; go('ending', endAt()); wear(null); }
   }
 
+  // a weak machine: no blurred words, fewer petals, a still camera, the valley at half the frames; only then fewer pixels
+  function lighten() { view.lite = true; root.classList.add('lite'); if (W > 1) { blossomField(); fog.size(W, H); } }
+  if (navigator.deviceMemory <= 4 && coarse) lighten();
+
   // ---------- one loop for everything ----------
   let worldTextEnd = 0, lean = 0, leanTo = 0, textEnd = 0;
   if (matchMedia('(pointer: fine)').matches) addEventListener('pointermove', e => { leanTo = e.clientX / innerWidth * 2 - 1; });
@@ -365,7 +369,7 @@ function film() {
     const fit = (scene === 'games' ? modeAt() : scene === 'rest' ? endAt() : {}).fit;
     view.low += ((fit ? fit * 1.09 : 1) - view.low) * q;
     view.tint += ((scene === 'worlds') - view.tint) * q;
-    const zoom = 1.015 + .015 * Math.sin(ms / 6000);
+    const zoom = view.lite ? 1.015 : 1.015 + .015 * Math.sin(ms / 6000);
     view.frame(ms, dt, lean, zoom);
     const at = SPOT[view.now];
     if (at) {
@@ -392,7 +396,7 @@ function film() {
     box.classList.toggle('on', !!pet);
     dust(ms, dt); fog.frame(ms, sweep());
     // a machine that cannot keep up gets a lighter picture
-    if (started && document.visibilityState === 'visible') { slow = real > .028 && real < .2 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50) { slow = 0; view.lower(); } }
+    if (started && document.visibilityState === 'visible') { slow = real > .028 && real < .2 ? slow + 1 : Math.max(0, slow - .5); if (slow > 36) { slow = 0; if (view.lite) view.lower(); else lighten(); } }
     requestAnimationFrame(frame);
   }
 
@@ -607,7 +611,10 @@ function film() {
   const pour = (_, ms) => { intro.fill += (got/need.length - intro.fill)*(1-Math.exp(-ms/380)); };
   gsap.ticker.add(pour);
   const later = async () => {
+    // unpacking a picture costs a moment: it waits until nothing is moving
+    const calm = async () => { do await wait(140); while (!started || view.mix < 1 || fogged() < .98); };
     for (const n of [...IDS.map(i => 'stage_' + i), 'stage_evo', ...MODES.map(m => 'mode_' + m), 'ending']) {
+      await calm();
       const id = n.slice(6), c = pets['cat_' + id];
       if (n.startsWith('stage_') && c) { c.src = `img/cat_${id}.webp`; await c.decode().catch(() => {}); }
       if (n === 'stage_evo') for (const k of [1, 2, 3, 4, '2b', '3b']) { const e = pets['evo_' + k]; e.src = `img/evo_${k}.webp`; await e.decode().catch(() => {}); }
@@ -623,7 +630,11 @@ function film() {
       const target = stop===3 ? 'stage_fire' : stop===4 ? 'stage_evo' : 'mode_survival';
       await Promise.race([view.load(target).catch(()=>{}),wait(2400)]);
     }
-    controls(); step(); view.frame(performance.now(),.016,0,1);
+    controls(); step();
+    // a trial before the curtain opens: a slow machine starts light instead of stuttering through the opening
+    const ms = view.cost();
+    if (ms > 11) { if (!view.lite) lighten(); view.lower(ms > 40 ? 1 : ms > 20 ? 1.25 : 1.5); }
+    view.frame(performance.now(),.016,0,1);
     fog.frame(0,0); fog.frame(0,1);
     last = performance.now(); requestAnimationFrame(frame); root.classList.add('ready');
     later();
