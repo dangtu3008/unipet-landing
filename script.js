@@ -321,7 +321,7 @@ function film() {
     if (s === 'worlds') {
       const i = world, id = IDS[i];
       if (i !== el) {
-        const first = el < 0; el = i; Sound.play(id);
+        const first = el < 0; el = i; if (!first) Sound.play('click');   // the elements change with a drop of water too
         labelTransition?.kill();
         $('#count').textContent = (i+1) + ' / 9';
         hint(i);

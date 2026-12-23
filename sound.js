@@ -1,25 +1,25 @@
-// Music and sound effects. Browsers allow sound only after a tap, a click or a key: it starts with the first one.
+// Music and sound effects. Everything is loaded and decoded when the page opens; where the browser wants a tap, a click or a
+// key before any sound, the first one only has to let it go.
 // The files and the two tables come from tools/audio/make_landing_audio.py.
 const LOOP = [.25, 100.2500];
-const SFX = { click: [0.100, 1.00], whoosh: [1.250, 1.50], gather: [2.900, 2.60], break: [5.650, 3.60], fire: [9.400, 1.50], water: [11.050, 1.60], grass: [12.800, 1.40], wind: [14.350, 1.90], earth: [16.400, 1.40], ice: [17.950, 1.60], thunder: [19.700, 1.80], light: [21.650, 1.90], dark: [23.700, 1.80], evolve: [25.650, 2.20], card: [28.000, 1.00] };
+const SFX = { click: [0.100, 2.20], whoosh: [2.450, 1.50], gather: [4.100, 2.60], break: [6.850, 3.60], evolve: [10.600, 2.20], card: [12.950, 1.00] };
 const Sound = (() => {
   const btn = document.querySelector('#soundBtn'), root = document.documentElement;
-  let on = true, ctx, out, song, fx, tune, early, waiting;
+  let on = true, ctx, out, song, fx, tune, waiting, dropped = -1e3;
   try { on = localStorage.getItem('unipet-sound') !== '0'; } catch { }
   const show = () => { btn.setAttribute('aria-pressed', on); root.classList.toggle('sounding', on && ctx?.state === 'running'); };
-  const get = f => fetch('audio/' + f).then(r => { if (!r.ok) throw Error(f); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+  const get = f => fetch('audio/' + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error(f); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
   function start() {
     if (!ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      ctx = new Ctx(); ctx.onstatechange = show;
+      ctx = new Ctx(); ctx.onstatechange = () => { show(); late(); };
       out = ctx.createGain(); out.connect(ctx.destination);
       song = ctx.createGain(); song.gain.value = 0; song.connect(out);
-      (early || get('sfx.m4a')).then(b => early ? new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)) : b)
-        .then(b => { fx = b; if (waiting && performance.now() - waiting < 400) play('click'); }).catch(() => { });
+      get('sfx.m4a').then(b => { fx = b; late(); }).catch(() => { });
       get('music.m4a').then(b => {
         tune = ctx.createBufferSource(); tune.buffer = b; tune.loop = true; [tune.loopStart, tune.loopEnd] = LOOP;
-        tune.connect(song); tune.start(0, LOOP[0]); song.gain.setTargetAtTime(.5, ctx.currentTime, .9);
+        tune.connect(song); tune.start(0, LOOP[0]); song.gain.setTargetAtTime(.5, ctx.currentTime, .3);
       }).catch(() => { });
     }
     out.gain.setTargetAtTime(1, ctx.currentTime, .1);
@@ -32,18 +32,22 @@ const Sound = (() => {
     if (on) start(); else { out?.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => { if (!on) ctx?.suspend(); }, 350); }
     show();
   }
-  // the effects are fetched ahead, so that even the very first press is heard
-  addEventListener('load', () => { if (on && !ctx) early = fetch('audio/sfx.m4a').then(r => { if (!r.ok) throw Error('sfx'); return r.arrayBuffer(); }); early?.catch(() => { early = null; }); });
+  addEventListener('load', () => { if (on) start(); });
   const wake = e => { if (on && ctx?.state !== 'running' && !e.target.closest?.('#soundBtn')) start(); };
   for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, wake, true);
   document.addEventListener('visibilitychange', () => { if (ctx && on) document.hidden ? ctx.suspend() : ctx.resume(); });
   btn.onclick = toggle; show();
+  // the very first press comes a moment before the sound is let go: it is heard then
+  function late() { if (waiting && fx && ctx.state === 'running') { const w = waiting; waiting = 0; if (performance.now() - w < 600) play('click'); } }
   function play(name) {
-    if (on && name === 'click' && !fx) waiting = performance.now();
-    if (!on || !fx || ctx.state !== 'running' || !SFX[name]) return;
+    if (!on || !SFX[name]) return;
+    if (!fx || ctx?.state !== 'running') { if (name === 'click') waiting = performance.now(); return; }
+    // a press that also changes the element is still one drop
+    if (name === 'click') { if (performance.now() - dropped < 250) return; dropped = performance.now(); }
     const s = ctx.createBufferSource(), v = ctx.createGain(), now = ctx.currentTime;
     s.buffer = fx; if (name === 'click') s.playbackRate.value = .92 + Math.random() * .16;   // no two drops sound the same
-    v.gain.value = .4; s.connect(v); v.connect(out); s.start(now, ...SFX[name]);
+    v.gain.value = name === 'click' ? 1.15 : .4;   // a drop is over in a blink: it has to stand above the music to be heard at all
+    s.connect(v); v.connect(out); s.start(now, ...SFX[name]);
   }
   return {
     play,
