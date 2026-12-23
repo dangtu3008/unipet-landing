@@ -63,18 +63,18 @@ function fitAll() {
 function speak(code) {
   Lang.use(code); T = TEXT[code];
   const put = (q, text) => { $(q).textContent = text; }, each = (q, list) => $$(q).forEach((e, i) => { e.textContent = list[i]; });
-  document.title = T.title; $('meta[name=description]').content = T.intro;
+  document.title = T.title; $('meta[name=description]').content = T.desc;
   $('.brand img').alt = T.home; $('#view').setAttribute('aria-label', T.title);
   each('.bar nav a', T.nav); put('.kicker', T.kicker); title($('h1'), T.h1); put('.title p', T.intro);
   put('#awaken', '✦ \u00a0 ' + T.seal); $('.cue span').firstChild.data = T.cue; put('.s2', T.s2); put('.s3', T.s3);
-  put('.who h2', T.which); each('#parts dt', T.slots); put('.who small', T.note); each('#orbs label span', T.el); $('#orbs').setAttribute('aria-label', T.which);
+  put('.who h2', T.which); each('#parts dt', T.slots); put('.who small', T.note); each('#orbs label span', T.el); $('#orbs').setAttribute('aria-label', T.nav[0]);
   hint(+$('#orbs input:checked').value);
   put('.up h2', T.grow); put('.lv small', T.level); each('#steps h3', T.ages.map(a => a[0])); each('#steps li>p', T.ages.map(a => a[1]));
   const fire = partsOf(0), left = T.otherParts || [fire[1], fire[3]], names = [fire[0], left[0], fire[2], left[1]];
   $$('.branch span').forEach((e, i) => { e.textContent = names[i]; }); $$('.branch').forEach(e => e.setAttribute('aria-label', T.grow));
   put('.games h2', T.four); $('#pager').setAttribute('aria-label', T.four);
   $$('.game').forEach((g, i) => { title(g.querySelector('h3'), T.games[i][0]); g.querySelector('p').textContent = T.games[i][1]; });
-  put('.bye h2', T.bye); put('.again', T.again + ' →'); $$('.store small').forEach(e => { e.textContent = T.soon; }); put('.foot p', T.foot);
+  put('.bye h2', T.bye); put('.bye .tag', T.tag); put('.foot p', T.foot);
   $('#prevPage').setAttribute('aria-label', T.prev); $('#nextPage').setAttribute('aria-label', T.next);
   $$('#levels button').forEach(e => e.setAttribute('aria-label', T.level + ' ' + e.textContent));
   $$('#pager button').forEach((e, i) => e.setAttribute('aria-label', T.games[i][0].replace(/~/g, '')));
@@ -100,11 +100,12 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !langs.hidden) { op
 speak(Lang.now);
 document.fonts?.addEventListener('loadingdone', () => relayout());
 
-// The store pages. Empty = the button waits with "coming soon"; paste the address once the store has approved the game.
+// The store pages. Empty = the button does nothing yet; paste the address once the store has approved the game.
 const STORES = { googlePlay: '', appStore: '' };
-for (const [id, url] of Object.entries(STORES)) if (url) {
-  const a = document.getElementById(id);
-  a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); a.querySelector('small').remove();
+// the pair stands under the farewell, and on wide screens under the title too
+$('.title').append($('.get').cloneNode(true));
+for (const [id, url] of Object.entries(STORES)) if (url) for (const a of $$(`[data-store=${id}]`)) {
+  a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled');
 }
 // every press of a button is a drop of water (a label also sends a second click, from its own input)
 addEventListener('click', e => { if (e.target.closest?.('button,a[href],label') && !e.target.matches('input')) Sound.play('click'); });
@@ -278,7 +279,7 @@ function film() {
   const focus = n => ({ ...SPOT[n], over: 1.085, ...(portrait() ? { tx: .5, ty: H < 640 ? (n === 'stage_evo' ? .76 : .66) : .71 } : { tx: .655, ty: .735 }) });
   // on a tall phone the pictures fill the upper part and melt into the plum below, where the words are
   const modeAt = () => portrait() ? { x: [.7, .72, .64, .68][Math.max(mode, 0)], y: 0, tx: .5, ty: 0, fit: [.7, .72, .68, .58][Math.max(mode, 0)] } : { x: .7, y: .3, tx: .7, ty: .3 };
-  const endAt = () => portrait() ? { x: .47, y: 0, tx: .5, ty: 0, fit: .61 } : { x: .52, y: .8, tx: .5, ty: .8 };
+  const endAt = () => portrait() ? { x: .47, y: 0, tx: .5, ty: 0, fit: .61 } : { x: .52, y: .93, tx: .5, ty: .79, up: 1 };   // wide: the sleeping faces stay above the words
   const from = () => [spot.x / W || .6, (spot.y - spot.w * .2) / H || .6];
   const go = (name, f) => { if (view.now !== name) { if (view.ready(name)) view.show(name, f, fogged() < .08, from()); else view.load(name).catch(() => {}); } };
   // The pet comes when its own terrace is on screen. A pet already there changes in place.
@@ -607,7 +608,9 @@ function film() {
   const need = ['bg', 'pillars_l', 'pillars_r', 'deer_sealed', 'deer_free', 'cat_back', 'trees', 'bank'];
   let got = 0;
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const all = Promise.all(need.map(n => view.load(n).catch(() => {}).then(() => { got++; })));
+  // a picture lost on the way is asked for again: the valley must not open without its beast
+  const sure = async n => { for (let i = 0; i < 4; i++) try { return await view.load(n); } catch { await wait(1600); } };
+  const all = Promise.all(need.map(n => sure(n).then(() => { got++; })));
   const pour = (_, ms) => { intro.fill += (got/need.length - intro.fill)*(1-Math.exp(-ms/380)); };
   gsap.ticker.add(pour);
   const later = async () => {

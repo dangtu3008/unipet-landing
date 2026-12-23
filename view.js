@@ -136,7 +136,7 @@ void main(){
       return {x:f.tx*W-f.x*w,y:f.ty*H-f.y*h,w,h};
     }
     const q = tex[cur]?.ratio || 1.5, w = Math.max(W, H * q * (f.fit || 1)) * (f.over || 1.03) * zoom, h = w / q, keep = (v, lo) => Math.min(0, Math.max(lo, v));
-    return { x: keep(f.tx * W - f.x * w + lean * w * .008, W - w), y: keep(f.ty * H - f.y * h, H - h), w, h };
+    return { x: keep(f.tx * W - f.x * w + lean * w * .008, W - w), y: keep(f.ty * H - f.y * h, f.up ? -h : H - h), w, h };   // up: may end above the bottom, words cover the rest
   };
   const quad = (p, x, y, w, h) => { gl.uniform2f(p.u('size'), W, H); gl.uniform4f(p.u('box'), x, y, w, h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
 
